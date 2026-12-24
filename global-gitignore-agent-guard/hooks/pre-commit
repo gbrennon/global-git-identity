@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Reject staged paths excluded by the user's global Git ignore file."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPT_DIR))
+
+from global_gitignore_guard import check_staged_paths  # noqa: E402
+
+
+def main() -> int:
+    cwd = Path.cwd()
+    result = subprocess.run(
+        ["git", "diff", "--cached", "--name-only", "-z"],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        print("error: unable to inspect staged paths", file=sys.stderr)
+        return result.returncode
+    paths = result.stdout.decode().split("\0")
+    decision = check_staged_paths(cwd, [path for path in paths if path])
+    if decision.allowed:
+        return 0
+    print(f"error: {decision.reason}: {decision.source}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
