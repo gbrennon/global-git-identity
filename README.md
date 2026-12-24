@@ -1,26 +1,48 @@
-# global-git-identity
+# Global Gitignore Agent Hook
 
-Standalone agent skill that requires commits to use the human user's global Git
-identity.
+Deterministic Pi and omp agent enforcement for the user's global Git
+`core.excludesFile`.
 
 ## Contents
 
-- `global-git-identity/SKILL.md` — agent guidance.
-- `global-git-identity/scripts/global_git_identity.py` — deterministic checker.
-- `tests/` — checker regression tests.
+- `global-gitignore-agent-guard/scripts/global_gitignore_guard.py` — shared
+  policy engine.
+- `global-gitignore-agent-guard/scripts/pi_global_gitignore_guard.ts` — Pi
+  global `tool_call` extension.
+- `global-gitignore-agent-guard/scripts/omp_global_gitignore_guard.ts` — omp
+  global `tool_call` extension.
+- `global-gitignore-agent-guard/hooks/pre-commit` — optional Git-level
+  defense-in-depth hook.
+- `tests/test_global_gitignore_guard.py` — regression tests.
 
-The checker fails when global `user.name` or `user.email` is missing, or when
-local configuration or environment variables change Git's resolved author or
-committer identity.
+## Policy
 
-## Global Gitignore enforcement
+The hook resolves `core.excludesFile` through Git itself. Ignored files remain
+editable, but agents cannot force-add them or disable/replace the global
+excludes configuration.
 
-- `global-gitignore-agent-guard/scripts/global_gitignore_guard.py` resolves and
-  enforces the user's global `core.excludesFile`.
-- Pi and omp adapters block force-add and Git configuration bypasses before tool
-  execution.
-- `global-gitignore-agent-guard/hooks/pre-commit` is a Git-level defense in
-  depth.
+## Installation
 
-Ignored files remain editable; they cannot be force-added by the guard. See
-`global-gitignore-agent-guard/README.md` for installation.
+```bash
+REPO=/path/to/global-gitignore-agent-hook
+mkdir -p ~/.pi/agent/extensions ~/.omp/agent/extensions
+
+ln -sfn "$REPO/global-gitignore-agent-guard/scripts/pi_global_gitignore_guard.ts" \
+  ~/.pi/agent/extensions/global_gitignore_guard.ts
+ln -sfn "$REPO/global-gitignore-agent-guard/scripts/global_gitignore_guard.py" \
+  ~/.pi/agent/extensions/global_gitignore_guard.py
+
+ln -sfn "$REPO/global-gitignore-agent-guard/scripts/omp_global_gitignore_guard.ts" \
+  ~/.omp/agent/extensions/global_gitignore_guard.ts
+ln -sfn "$REPO/global-gitignore-agent-guard/scripts/global_gitignore_guard.py" \
+  ~/.omp/agent/extensions/global_gitignore_guard.py
+```
+
+Reload Pi or restart omp after installation.
+
+Verify the active configuration with:
+
+```bash
+git config --global --show-origin --get core.excludesFile
+git check-ignore -v --no-index -- path/to/file
+```
