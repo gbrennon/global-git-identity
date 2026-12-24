@@ -1,0 +1,10 @@
+{
+  "name": "global-gitignore-agent-hook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic Pi and omp hooks that respect Git's global core.excludesFile",
+  "type": "module",
+  "scripts": {
+    "test": "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src pytest -q"
+  }
+}
